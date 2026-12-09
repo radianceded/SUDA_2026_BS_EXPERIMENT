@@ -17,8 +17,4 @@ open "build/奶蛙桌宠.app"
 
 在已登录的 macOS 图形桌面运行 `./test.command`。它创建临时面板，向面板投递鼠标事件，检查移动距离、拖放和点击的区分、动画播放和复位，然后关闭测试面板。它不会接管系统指针。
 
-## 素材
-
-作者为 Ti，来自 [TarelX/Milk-Frog 的固定版本](https://github.com/TarelX/Milk-Frog/tree/8aee23b074ca1ab203dc60b0ab1146f53289cf03/assets/generated/young/animations/frames)。使用 idle 与 wave 各八帧，原图未经修改。素材许可及作者说明随附于 Assets/LICENSE 和 Assets/NOTICE.md。窗口、交互逻辑和构建脚本均为本实验实现。
-
 此版本仅提供桌面客户端，没有服务端或数据库。

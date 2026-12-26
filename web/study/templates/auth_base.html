@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}奶蛙自习室{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+</head>
+<body>
+  <main>
+    <img src="{{ url_for('auth.frog') }}" alt="" width="104">
+    <strong>奶蛙自习室</strong>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

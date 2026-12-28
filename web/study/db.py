@@ -23,8 +23,12 @@ def init_db():
     """Create missing tables without deleting existing data."""
 
     Path(current_app.instance_path).mkdir(parents=True, exist_ok=True)
-    with current_app.open_resource("users.sql", mode="r", encoding="utf-8") as schema:
-        get_db().executescript(schema.read())
+    db = get_db()
+    # 按 users -> tasks -> focus 顺序执行；tasks.sql 由 B 合入后可自动生效
+    for name in ("users.sql", "tasks.sql", "focus.sql"):
+        path = Path(__file__).with_name(name)
+        if path.exists():
+            db.executescript(path.read_text(encoding="utf-8"))
     click.echo("Database initialized.")
 
 

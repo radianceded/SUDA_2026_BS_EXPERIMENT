@@ -118,11 +118,11 @@
   }
 
   function markTaskList(activeTaskId) {
-    document.querySelectorAll(".task-item").forEach((item) => {
+    document.querySelectorAll(".task[data-task-id]").forEach((item) => {
       const id = Number(item.dataset.taskId);
       const isActive = activeTaskId !== null && activeTaskId !== undefined && id === Number(activeTaskId);
       item.classList.toggle("task-active", isActive);
-      item.querySelectorAll(".check-btn, .task-rename input, .task-rename button, .task-delete button")
+      item.querySelectorAll(".rename input, button")
         .forEach((ctrl) => { ctrl.disabled = isActive; });
 
       const oldPill = item.querySelector(".fp-active-pill");
@@ -130,8 +130,7 @@
         const pill = document.createElement("span");
         pill.className = "pill pill-active fp-active-pill";
         pill.textContent = "专注中";
-        const meta = item.querySelector(".task-meta");
-        if (meta) meta.prepend(pill);
+        item.querySelector(".actions").prepend(pill);
       } else if (!isActive && oldPill) {
         oldPill.remove();
       }
@@ -165,9 +164,9 @@
       stopTicking();
       els.timer.textContent = "00:00:00";
       els.activeTask.textContent = "当前未开始计时";
-      els.select.disabled = els.select.options.length === 0;
+      els.select.disabled = !els.select.value;
       els.startBtn.classList.remove("hidden");
-      els.startBtn.disabled = els.select.options.length === 0;
+      els.startBtn.disabled = !els.select.value;
       els.stopBtn.classList.add("hidden");
       els.stopBtn.disabled = true;
       els.stopBtn.dataset.sessionId = "";
@@ -230,7 +229,7 @@
       setNotice("网络异常，请重试。", "error");
     } finally {
       busy = false;
-      if (!active) els.startBtn.disabled = els.select.options.length === 0;
+      if (!active) els.startBtn.disabled = !els.select.value;
     }
   });
 

@@ -16,7 +16,7 @@
 | `docs/C-专注计时奶蛙与统计.md`、`docs/C-操作引导.md` | C 的报告章节与操作引导 |
 | `docs/screenshots/01-计时前.png`、`02-计时中.png`、`03-计时后.png` | 计时前、计时中、计时后截图 |
 
-按 A 的模块接入说明，另有三处最小接线：`study/__init__.py` 注册 `focus.bp`、`study/db.py` 的 `init_db` 按 `users.sql` → `tasks.sql`（若存在）→ `focus.sql` 顺序建表、`study/templates/index.html` 增加一行 `{% include 'focus/panel.html' %}`。未改动 A 的账号逻辑与 B 的任务文件。
+按 A 的模块接入说明，另有三处最小接线：`study/__init__.py` 注册 `focus.bp`、`study/db.py` 的 `init_db` 按 `users.sql` → `tasks.sql`（若存在）→ `focus.sql` 顺序建表、`study/templates/index.html` 增加一行 `{% include 'focus/panel.html' %}`。C 独立开发阶段未改动 A 的账号逻辑与 B 的任务文件；与 B 合入 `main` 后，主页改由 B 的 `tasks.index` 提供，面板入口与 JS 选择器按 B 的真实 DOM 完成联调（详见第 7 节）。
 
 ## 2. 计时流程
 
@@ -58,7 +58,7 @@
 
 ### 6.1 pytest 单元测试
 
-命令（在 `web/` 目录）：`python -m pytest -q`。实测 **20 passed**：A 的 `test_auth.py` 10 项 + C 的 `test_focus.py` 10 项，全部通过。
+命令（在 `web/` 目录）：`python -m pytest -q`。在 A、B、C 三方代码全部合入后的 `origin/main`（`b4844e7`）以及全新目录中实测 **31 passed**：A 的 `test_auth.py` 5 项、B 的 `test_tasks.py` 9 项、C 的 `test_focus.py` 10 项、D4 轮换验收 `test_acceptance.py` 2 项，全部通过。C 的 10 项用例如下：
 
 | 用例 | 验证内容 | 结果 |
 |---|---|---|
@@ -89,10 +89,16 @@
 - 计时中：`docs/screenshots/02-计时中.png`（奶蛙专注表情、计时 `00:00:11`、今日累计仍为 0）
 - 计时后：`docs/screenshots/03-计时后.png`（今日 `00:00:11 / 1 次`、奶蛙高兴表情与反馈卡片、今日专注记录 1 条）
 
+### 6.4 C 验收 B 与 D5 全新目录复跑
+
+- **C 验收 B（计划 5.1）**：在合并后的 `origin/main`（`b4844e7`）上以真实浏览器执行：注册登录 → 新建 `Task-A`、`Task-B` → 完成 `Task-A` → 刷新 → `#focus-task-select` 选项仅剩 `['Task-B']`，**PASS**。
+- **D5 全新目录复跑**：从团队仓库新建独立工作树检出 `origin/main`（`b4844e7`），依次执行 `python -m flask --app study init-db`、`python -m pytest -q`、`python tests/e2e_demo.py`。结果：`Database initialized.`、`31 passed in 16.10s`、端到端 8 步全部通过且无前端 JS 异常，随后移除临时工作树。说明项目在干净目录中无需额外手工配置即可复现。
+
 ## 7. 与队友的对接说明
 
-- 对 B：主页用 `{% include 'focus/panel.html' %}` 并传入 `open_tasks`（`[{id, title}]`）；面板自带 CSS/JS 与 `focus_state` 注入，B 无需改 `<head>`。B 的任务操作调用 `study.focus.has_active_focus_for_task(user_id, task_id)` 阻止专注中修改，删除有历史记录的任务时用软删除。
-- 对 A：`init_db` 已按 `users.sql` → `tasks.sql` → `focus.sql` 顺序加载，`tasks.sql` 不存在时自动跳过；A 的 `g.user` 与 `@login_required` 直接复用；C 的 JSON 接口未登录返回 401。
+- 对 B：主页由 `tasks.index` 提供，在 `<aside class="focus">` 中 `{% include 'focus/panel.html' %}`，任务通过 `open_tasks` 传入；面板自带 CSS/JS 与 `focus_state` 注入，B 无需改 `<head>`。B 的任务操作调用 `study.focus.has_active_focus_for_task(user_id, task_id)` 阻止专注中改名/完成/删除，删除有历史记录的任务时用软删除。合并后 `focus.js` 的任务联动选择器已适配 B 的实际 DOM（`.task[data-task-id]`、`.rename input, button`、`.actions`），「开始专注」按钮的禁用条件也随动态任务选项调整为 `!els.select.value`。
+- 对 A：`study/__init__.py` 同时注册 `tasks.bp` 与 `focus.bp`；`db.init_db()` 按 `users.sql` → `tasks.sql` → `focus.sql` 顺序建表，在 `tasks.sql` 尚未存在的阶段自动跳过；A 的 `g.user` 与 `@login_required` 直接复用；C 的 JSON 接口未登录返回 401。
+- 冲突与合并：C 的 `feat/focus` 合入 `main` 前先合并了 B 的主页与任务清单（合并提交 `dbdd6f7`），解决 `index.html` 面板入口与专注中任务操作两处冲突；随后通过 PR #3 合并到 `origin/main`（`b4844e7`），全量 31 项测试通过。
 - 验收分工：B 验收 A（账号切换）；C 验收 B（两个任务、完成一个，专注面板只能选另一个）；A 验收 C（计时 10 秒、中途刷新、结束两次仍一条完成记录）。
 
 ## 8. 个人总结
@@ -104,4 +110,4 @@ C 部分按约定接口完成了服务端计时、幂等结束、刷新恢复、
 | 使用范围 | 工具与模型 | 介入比例与依据 |
 |---|---|---|
 | C 的代码实现（蓝图、SQL、模板、CSS/JS）、pytest 用例与浏览器端到端脚本、本报告与操作引导 | WorkBuddy（Tencent Hunyuan Hy） | 约 85% 的代码与文档由 AI 起草；依据为交付文件总行数中由 AI 生成的比例 |
-| 接口边界确认、本地执行 pytest 与浏览器验收、截图核对与缺陷修正（静态目录端点、`tasks` 表缺失兼容、CSRF 令牌刷新、结束刷新后奶蛙表情） | 人工主导验证，AI 辅助定位与改写 | 约 15% 为人工设计与验收；依据为手工执行的验证步骤与最终核对清单 |
+| 接口边界确认、本地执行 pytest 与浏览器验收、截图核对与缺陷修正（静态目录端点、`tasks` 表缺失兼容、CSRF 令牌刷新、结束刷新后奶蛙表情）、与 B 合入后的冲突解决和 DOM 联调、C 验收 B 的 5.1 用例与 D5 全新目录复跑 | 人工主导验证，AI 辅助定位与改写 | 约 15% 为人工设计与验收；依据为手工执行的验证步骤与最终核对清单 |

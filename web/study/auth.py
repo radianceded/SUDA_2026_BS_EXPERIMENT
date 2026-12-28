@@ -77,12 +77,6 @@ def logout():
     return redirect(url_for("auth.login"))
 
 
-@bp.get("/")
-@login_required
-def index():
-    return render_template("index.html")
-
-
 @bp.get("/frog.png")
 def frog():
     return send_file(Path(bp.root_path).parents[1] / "Assets" / "idle-00.png")

@@ -1,0 +1,75 @@
+main.home {
+  width: min(100%, 1000px);
+  text-align: left;
+}
+main.home img { margin: 0 0 8px; }
+main.home .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+main.home .bar h1 { margin: 0; font-size: 24px; }
+main.home .bar form { margin: 0; width: auto; }
+main.home h2 { font-size: 18px; margin: 0 0 14px; }
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr; }
+}
+.focus:empty { display: none; }
+
+.create label { margin: 0 0 10px; }
+.create button { margin: 0 0 10px; }
+main.home button {
+  width: auto;
+  display: inline-block;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+main.home button.ghost {
+  color: #266346;
+  background: transparent;
+  border-color: #bdcec2;
+}
+main.home button.ghost:hover { background: #eaf4e7; }
+main.home button.danger { color: #fff; background: #b4473a; border-color: #b4473a; }
+main.home button.danger:hover { background: #93342a; }
+main.home button.small { padding: 6px 10px; font-size: 13px; }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #4f6a5c;
+  margin: 8px 0 12px;
+}
+.toolbar a { font-size: 14px; }
+
+.task-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dbe5d7;
+  border-radius: 12px;
+  background: #fcfdf8;
+}
+.task.done { background: #f1f4ee; }
+.task.done .rename input { text-decoration: line-through; color: #7d8f84; }
+.rename { display: flex; gap: 8px; flex: 1; min-width: 0; margin: 0; }
+.rename input { flex: 1; min-width: 0; margin: 0; padding: 7px 10px; font-size: 14px; }
+.actions { display: flex; gap: 6px; flex-shrink: 0; }
+.actions form { margin: 0; }
+.empty { color: #6b8375; font-size: 14px; text-align: center; padding: 20px 0; }
+[role=alert] { font-size: 14px; margin: 6px 0 10px; }

@@ -20,11 +20,15 @@ def close_db(error=None):
 
 
 def init_db():
-    """Create missing tables without deleting existing data."""
+    """Create missing tables in users -> tasks -> focus order without deleting data."""
 
     Path(current_app.instance_path).mkdir(parents=True, exist_ok=True)
-    with current_app.open_resource("users.sql", mode="r", encoding="utf-8") as schema:
-        get_db().executescript(schema.read())
+    for name in ("users.sql", "tasks.sql", "focus.sql"):
+        try:
+            with current_app.open_resource(name, mode="r", encoding="utf-8") as schema:
+                get_db().executescript(schema.read())
+        except FileNotFoundError:
+            continue
     click.echo("Database initialized.")
 
 

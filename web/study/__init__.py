@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
-from . import auth, db, tasks
+from . import auth, db, focus, tasks
 
 
 def create_app(config=None):
@@ -27,4 +27,5 @@ def create_app(config=None):
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(tasks.bp)
+    app.register_blueprint(focus.bp)
     return app

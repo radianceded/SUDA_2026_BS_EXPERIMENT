@@ -1,9 +1,6 @@
 """D4 轮换验收用例：C 验收 B（任务清单与主页）、B 验收 A（应用基础与账号）。"""
 
-import json
 import re
-
-from jinja2 import ChoiceLoader, DictLoader
 
 from study import create_app
 from study.db import get_db
@@ -46,15 +43,11 @@ def test_c_accepts_b_two_tasks_one_done_focus_panel_only_offers_the_other(app, c
     assert "复习 B/S" in refreshed.get("/").text
     assert "整理笔记" in refreshed.get("/").text
 
-    # 验证 focus/panel.html 实际收到的 open_tasks
-    app.jinja_loader = ChoiceLoader([
-        DictLoader({"focus/panel.html": '<div id="focus-tasks">{{ open_tasks | tojson }}</div>'}),
-        app.jinja_loader,
-    ])
+    # 直接检查真实专注面板的可选任务。
     page = client.get("/").text
-    match = re.search(r'<div id="focus-tasks">(.*?)</div>', page)
+    match = re.search(r'<select id="focus-task-select"[^>]*>(.*?)</select>', page, re.S)
     assert match is not None
-    assert json.loads(match[1]) == [{"id": note_id, "title": "整理笔记"}]
+    assert match[1].strip() == f'<option value="{note_id}">整理笔记</option>'
     with app.app_context():
         assert get_open_tasks(user_id) == [{"id": note_id, "title": "整理笔记"}]
 

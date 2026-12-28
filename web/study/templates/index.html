@@ -38,7 +38,7 @@
       {% if tasks %}
         <ul class="task-list">
           {% for task in tasks %}
-            <li class="task{% if task.done %} done{% endif %}">
+            <li class="task{% if task.done %} done{% endif %}" data-task-id="{{ task.id }}">
               <form method="post" action="{{ url_for('tasks.rename', task_id=task.id) }}" class="rename">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input name="title" maxlength="200" value="{{ task.title }}" aria-label="任务名称" required>
@@ -63,8 +63,7 @@
     </section>
 
     <aside class="focus" aria-label="专注面板">
-      {# C 合入 focus/panel.html 后自动渲染，open_tasks 为 {id, title} 列表 #}
-      {% include "focus/panel.html" ignore missing %}
+      {% include "focus/panel.html" %}
     </aside>
   </div>
 {% endblock %}

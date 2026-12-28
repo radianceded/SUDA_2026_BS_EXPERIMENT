@@ -144,19 +144,21 @@ def test_open_tasks_helper(client, app):
 def test_soft_delete_when_focus_history_exists(client, app):
     register(client)
     post(client, "/tasks", {"title": "有记录的任务"})
-    _make_focus_table(app)
     with app.app_context():
         task_id = get_db().execute("SELECT id FROM tasks").fetchone()["id"]
         user_id = get_db().execute("SELECT id FROM users").fetchone()["id"]
-        with get_db() as db:
-            db.execute(
-                """INSERT INTO focus_sessions (user_id, task_id, started_at, ended_at)
-                   VALUES (?, ?, '2026-12-28T00:00:00+00:00', '2026-12-28T00:10:00+00:00')""",
-                (user_id, task_id),
-            )
+
+    headers = {"X-CSRFToken": _token(client.get("/").text)}
+    started = client.post("/focus/start", json={"task_id": task_id}, headers=headers)
+    assert started.status_code == 201
+    session_id = started.json["active"]["id"]
+    assert client.post(f"/focus/{session_id}/stop", headers=headers).status_code == 200
 
     assert post(client, f"/tasks/{task_id}/delete").location == "/"
-    assert "有记录的任务" not in client.get("/").text
+    page = client.get("/").text
+    assert f'data-task-id="{task_id}"' not in page
+    assert f'<option value="{task_id}">' not in page
+    assert '<span class="fp-h-task">有记录的任务</span>' in page
     with app.app_context():
         row = get_db().execute("SELECT deleted_at FROM tasks WHERE id = ?", (task_id,)).fetchone()
         assert row is not None and row["deleted_at"] is not None

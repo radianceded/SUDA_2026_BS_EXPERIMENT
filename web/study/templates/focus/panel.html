@@ -1,0 +1,115 @@
+{# C：独立专注面板。B 只需 include 本模板并传入 open_tasks（每项含 id、title）。 #}
+<link rel="stylesheet" href="{{ url_for('focus.static', filename='focus.css') }}">
+
+{% set fstate = focus_state|default({}) %}
+{% set task_choices = open_tasks if open_tasks is defined and open_tasks is not none else focus_open_tasks|default([]) %}
+<section class="focus-panel" id="focus-panel"
+         data-status-url="{{ url_for('focus.status') }}"
+         data-start-url="{{ url_for('focus.start') }}">
+  <input type="hidden" id="focus-csrf-token" value="{{ csrf_token() }}">
+  <div class="fp-head">
+    <div>
+      <h2 class="fp-title">专注计时</h2>
+      <p class="fp-subtitle">奶蛙陪你，按北京时间统计今日成果</p>
+    </div>
+    <span class="fp-day" id="today-date">{{ fstate.today_date or '' }}</span>
+  </div>
+
+  <div class="frog-stage" id="frog-stage" data-mood="{{ 'focus' if fstate.active else ('happy' if fstate.last_feedback else 'idle') }}">
+    <svg class="frog-svg" viewBox="0 0 180 130" role="img" aria-label="奶蛙">
+      <ellipse cx="90" cy="116" rx="68" ry="10" fill="#cbe8c9" />
+      <path d="M28 98 Q90 126 152 98 Q146 84 90 84 Q34 84 28 98Z" fill="#8fd39a" />
+      <ellipse cx="90" cy="82" rx="49" ry="36" fill="#63c27a" />
+      <ellipse cx="90" cy="94" rx="34" ry="20" fill="#b6e8ba" />
+      <circle cx="62" cy="46" r="17" fill="#63c27a" />
+      <circle cx="118" cy="46" r="17" fill="#63c27a" />
+      <circle cx="62" cy="45" r="11" fill="#ffffff" />
+      <circle cx="118" cy="45" r="11" fill="#ffffff" />
+      <circle class="frog-pupil" cx="64" cy="46" r="5" fill="#284133" />
+      <circle class="frog-pupil" cx="116" cy="46" r="5" fill="#284133" />
+      <circle cx="47" cy="77" r="7" fill="#f4a9a2" opacity=".65" />
+      <circle cx="133" cy="77" r="7" fill="#f4a9a2" opacity=".65" />
+      <g class="expr expr-idle">
+        <path d="M75 76 Q90 87 105 76" stroke="#284133" stroke-width="3" fill="none" stroke-linecap="round" />
+      </g>
+      <g class="expr expr-focus">
+        <path d="M79 78 Q90 82 101 78" stroke="#284133" stroke-width="3" fill="none" stroke-linecap="round" />
+        <path d="M55 101 Q90 108 125 101" stroke="#4c9e62" stroke-width="2" fill="none" stroke-dasharray="3 5" />
+      </g>
+      <g class="expr expr-happy">
+        <path d="M72 74 Q90 95 108 74 Z" fill="#284133" />
+        <path d="M82 84 Q90 90 98 84" fill="#f4a9a2" />
+        <path d="M40 60 l-9 -5 M140 60 l9 -5" stroke="#3f9a5f" stroke-width="3" stroke-linecap="round" />
+      </g>
+    </svg>
+    <p class="frog-bubble" id="frog-bubble">{{ '这次专注完成啦，奶蛙为你高兴！' if fstate.last_feedback else ('奶蛙正陪你专注，别急着停下来哦～' if fstate.active else '选一个未完成任务，让奶蛙陪你开始吧～') }}</p>
+  </div>
+
+  <div class="fp-clock-box">
+    <div class="fp-clock" id="focus-timer">00:00:00</div>
+    <div class="fp-active-task" id="focus-active-task">{% if fstate.active %}正在专注：{{ fstate.active.task_title or '任务 #' ~ fstate.active.task_id }}{% else %}当前未开始计时{% endif %}</div>
+  </div>
+
+  <div class="fp-controls">
+    <label class="fp-label" for="focus-task-select">选择任务</label>
+    <select id="focus-task-select" class="fp-select" {% if fstate.active %}disabled{% endif %}>
+      {% if task_choices %}
+        {% for t in task_choices %}
+          <option value="{{ t.id }}">{{ t.title }}</option>
+        {% endfor %}
+      {% else %}
+        <option value="" disabled>请先在左侧添加未完成任务</option>
+      {% endif %}
+    </select>
+    <div class="fp-btn-row">
+      <button type="button" class="fp-btn fp-btn-start{% if fstate.active %} hidden{% endif %}" id="focus-start-btn"
+              {% if not task_choices %}disabled{% endif %}>开始专注</button>
+      <button type="button" class="fp-btn fp-btn-stop{% if not fstate.active %} hidden{% endif %}" id="focus-stop-btn"
+              data-session-id="{{ fstate.active.id if fstate.active else '' }}" {% if not fstate.active %}disabled{% endif %}>结束专注</button>
+    </div>
+    <p class="fp-notice" id="focus-notice" aria-live="polite"></p>
+  </div>
+
+  <div class="fp-stats">
+    <div class="fp-stat">
+      <span class="fp-stat-label">今日累计时长</span>
+      <strong class="fp-stat-value" id="today-clock">{{ fstate.today_clock or '00:00:00' }}</strong>
+    </div>
+    <div class="fp-stat">
+      <span class="fp-stat-label">今日完成次数</span>
+      <strong class="fp-stat-value" id="today-count">{{ fstate.today_count if fstate.today_count is defined else 0 }} 次</strong>
+    </div>
+  </div>
+
+  {% if fstate.last_feedback %}
+  <div class="fp-feedback" id="focus-feedback" data-mood="{{ fstate.last_feedback.mood }}">
+    <div class="fp-feedback-head">
+      <strong id="feedback-title">{{ fstate.last_feedback.title }}</strong>
+      <span class="fp-feedback-dur" id="feedback-duration"></span>
+    </div>
+    <p id="feedback-message">{{ fstate.last_feedback.message }}</p>
+  </div>
+  {% else %}
+  <div class="fp-feedback hidden" id="focus-feedback" data-mood="idle">
+    <div class="fp-feedback-head">
+      <strong id="feedback-title"></strong>
+      <span class="fp-feedback-dur" id="feedback-duration"></span>
+    </div>
+    <p id="feedback-message"></p>
+  </div>
+  {% endif %}
+
+  <div class="fp-history">
+    <h3 class="fp-history-title">今日专注记录</h3>
+    <ul class="fp-history-list" id="focus-history">
+      {% for s in fstate.today_sessions|default([]) %}
+      <li><span class="fp-h-task">{{ s.task_title }}</span><span class="fp-h-time">{{ s.duration_clock }}</span></li>
+      {% endfor %}
+      {% if not fstate.today_sessions|default([]) %}
+      <li class="fp-h-empty">今天还没有已结束的专注记录</li>
+      {% endif %}
+    </ul>
+  </div>
+</section>
+
+<script src="{{ url_for('focus.static', filename='focus.js') }}"></script>

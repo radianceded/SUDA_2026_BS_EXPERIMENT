@@ -41,7 +41,7 @@
 
 ## 3. 一次完整演示怎么走
 
-B 的任务界面合入前，专注面板可直接显示当前用户 `tasks` 表中的未完成任务；合入后由 B 通过 `open_tasks` 传入。
+B 的任务清单已合入 `main`：主页由 `tasks.index` 提供，并通过 `{% include 'focus/panel.html' %}` 与 `open_tasks` 将当前用户未完成任务传入专注面板。
 
 | 步骤 | 页面操作 | 预期现象 |
 |---|---|---|
@@ -65,12 +65,14 @@ B 的任务界面合入前，专注面板可直接显示当前用户 `tasks` 表
 ## 5. 自动化验收命令
 
 ```powershell
-# 在 web/ 目录执行，20 项全部通过（A 10 项 + C 10 项）
+# 在 web/ 目录执行，三方合入后 31 项全部通过（A 5 + B 9 + C 10 + D4 验收 2）
 python -m pytest -q
 
 # 真实浏览器端到端验收（自建临时数据库与 5051 端口服务，需 playwright + chromium）
 python tests/e2e_demo.py
 ```
+
+C 验收 B （计划 5.1）：建 `Task-A`、`Task-B` 两个任务，勾选完成 `Task-A` 并刷新，专注面板 `#focus-task-select` 仅剩 `Task-B`。D5 全新目录复跑：克隆或新建工作树检出 `origin/main`（`b4844e7`），依次执行 `python -m flask --app study init-db`、`python -m pytest -q`、`python tests/e2e_demo.py`，结果与上述一致。
 
 ## 6. 接口与对接清单
 
@@ -81,18 +83,19 @@ python tests/e2e_demo.py
 - **CSRF**：应用启用了 `CSRFProtect`，所有 POST 必须携带 `<meta name="csrf-token">` 对应值或面板内 `#focus-csrf-token` 的值作为 `X-CSRFToken` 请求头；登录成功会重置会话，需重新取页面上的令牌。
 - **错误码**：未登录 401；CSRF 缺失或请求格式错误 400；任务不存在/不属于本人、结束他人记录 404；已有进行中记录、任务已完成 409。
 
-## 7. Git 提交建议
+## 7. Git 提交记录与 D5 统计
 
-```powershell
-git checkout -b feat/focus
-git add study/focus.py study/focus.sql study/templates/focus/panel.html `
-        study/static/focus.css study/static/focus.js `
-        study/__init__.py study/db.py study/templates/index.html `
-        tests/test_focus.py tests/e2e_demo.py docs/
-git commit -m "feat(focus): 实现专注计时、奶蛙反馈与今日统计"
+C 的实际提交为 `cfcf0f2`（`feat(focus): 实现专注计时、奶蛙反馈与今日统计`，身份 `gcw_GdIktELQ <2934922063@qq.com>`），经 PR #3 合并到 `origin/main`（`b4844e7`）；合入前由 `dbdd6f7` 合并 B 的任务清单并解决面板入口与专注中任务操作的冲突。
+
+D5 汇总在仓库根目录按计划的三条命令统计（开工提交号 `19e2c93`）：
+
+```sh
+git log 19e2c93..HEAD --no-merges --format="%h %ad %aN %s" --date=short
+git log 19e2c93..HEAD --no-merges --format="作者 %aN" --numstat -- web/
+git shortlog -sne --no-merges 19e2c93..HEAD
 ```
 
-D4 报告中 C 需写明：计时流程、统计规则、专注路由、操作说明、计时前后截图、测试结果与个人总结；D5 汇总 Git 日志时按计划的三条命令统计作者增删行。
+作者别名对应关系：A 梁然 = `radianceded`（开发提交）/ `lr`（GitHub 合并身份）；B JunWoo618 = `cjy`；C 施皓 = `gcw_GdIktELQ`（GitHub 账号 `sloslo-sys`）。
 
 ## 8. 常见问题
 
